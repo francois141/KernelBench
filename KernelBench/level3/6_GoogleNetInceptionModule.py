@@ -41,10 +41,12 @@ class Model(nn.Module):
         :param x: Input tensor, shape (batch_size, in_channels, height, width)
         :return: Output tensor, shape (batch_size, out_channels, height, width)
         """
-        branch1x1 = self.branch1x1(x)
-        branch3x3 = self.branch3x3(x)
-        branch5x5 = self.branch5x5(x)
-        branch_pool = self.branch_pool(x)
+        branch1x1 = F.relu(self.branch1x1(x))
+        branch3x3 = F.relu(self.branch3x3[0](x))
+        branch3x3 = F.relu(self.branch3x3[1](branch3x3))
+        branch5x5 = F.relu(self.branch5x5[0](x))
+        branch5x5 = F.relu(self.branch5x5[1](branch5x5))
+        branch_pool = F.relu(self.branch_pool(x))
         
         outputs = [branch1x1, branch3x3, branch5x5, branch_pool]
         return torch.cat(outputs, 1)
