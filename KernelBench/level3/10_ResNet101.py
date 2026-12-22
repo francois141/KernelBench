@@ -9,7 +9,7 @@ class Bottleneck(nn.Module):
         """
         :param in_channels: Number of input channels
         :param out_channels: Number of output channels
-        :param stride: Stride for the first convolutional layer
+        :param stride: Stride for the 3x3 convolutional layer
         :param downsample: Downsample layer for the shortcut connection
         """
         super(Bottleneck, self).__init__()
@@ -52,7 +52,6 @@ class Bottleneck(nn.Module):
 class Model(nn.Module):
     def __init__(self, layers, num_classes=1000):
         """
-        :param block: Type of block to use (BasicBlock or Bottleneck)
         :param layers: List of integers specifying the number of blocks in each layer
         :param num_classes: Number of output classes
         """
@@ -73,6 +72,14 @@ class Model(nn.Module):
 
         self.avgpool = nn.AdaptiveAvgPool2d((1, 1))
         self.fc = nn.Linear(512 * block.expansion, num_classes)
+
+        # Preserve input variation through the stem and shortcut projections
+        # in eval mode. Leave the 33 additive residual branches at their
+        # default scale to avoid amplifying untrained activations in FP16.
+        nn.init.kaiming_normal_(self.conv1.weight, mode="fan_in", nonlinearity="relu")
+        for stage in (self.layer1, self.layer2, self.layer3, self.layer4):
+            projection = stage[0].downsample[0]
+            nn.init.kaiming_normal_(projection.weight, mode="fan_in", nonlinearity="relu")
 
     def _make_layer(self, block, out_channels, blocks, stride=1):
         downsample = None

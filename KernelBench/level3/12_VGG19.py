@@ -69,6 +69,16 @@ class Model(nn.Module):
             nn.Dropout(p=0.0),
             nn.Linear(4096, num_classes)
         )
+
+        # Keep randomly initialized logits sensitive to the input through
+        # the deep stack of convolutions, including at FP16 tolerances.
+        for layer in self.modules():
+            if isinstance(layer, nn.Conv2d):
+                nn.init.kaiming_normal_(layer.weight, mode="fan_in", nonlinearity="relu")
+                nn.init.zeros_(layer.bias)
+            elif isinstance(layer, nn.Linear):
+                nn.init.normal_(layer.weight, std=0.01)
+                nn.init.zeros_(layer.bias)
     
     def forward(self, x):
         """

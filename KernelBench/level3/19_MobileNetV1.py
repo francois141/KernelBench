@@ -49,6 +49,12 @@ class Model(nn.Module):
             nn.AdaptiveAvgPool2d((1, 1)),
         )
         self.fc = nn.Linear(int(1024 * alpha), num_classes)
+
+        # With fresh BatchNorm statistics, preserve the signal through all
+        # depthwise and pointwise layers instead of returning only the FC bias.
+        for layer in self.modules():
+            if isinstance(layer, nn.Conv2d):
+                nn.init.kaiming_normal_(layer.weight, mode="fan_in", nonlinearity="relu")
     
     def forward(self, x):
         """

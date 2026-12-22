@@ -104,7 +104,10 @@ class Model(nn.Module):
         # Weight initialization
         for m in self.modules():
             if isinstance(m, nn.Conv2d):
-                nn.init.kaiming_normal_(m.weight, mode='fan_out')
+                # A depthwise filter sees one input channel. Using the total
+                # output width for these filters drives FP16 logits to zero.
+                mode = "fan_in" if m.groups > 1 else "fan_out"
+                nn.init.kaiming_normal_(m.weight, mode=mode, nonlinearity="relu")
                 if m.bias is not None:
                     nn.init.zeros_(m.bias)
             elif isinstance(m, nn.BatchNorm2d):
