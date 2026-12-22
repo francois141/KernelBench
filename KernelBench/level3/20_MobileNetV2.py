@@ -1,6 +1,13 @@
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
+
+
+class Residual(nn.Sequential):
+    """Add the block input to its linear projection."""
+
+    def forward(self, x):
+        return x + super().forward(x)
+
 
 class Model(nn.Module):
     def __init__(self, num_classes=1000):
@@ -48,9 +55,8 @@ class Model(nn.Module):
             ])
 
             if use_res_connect:
-                return nn.Sequential(*layers), True
-            else:
-                return nn.Sequential(*layers), False
+                return Residual(*layers)
+            return nn.Sequential(*layers)
 
         # MobileNetV2 architecture
         input_channel = 32
@@ -76,7 +82,7 @@ class Model(nn.Module):
             output_channel = _make_divisible(c, 8)
             for i in range(n):
                 stride = s if i == 0 else 1
-                features.append(_inverted_residual_block(input_channel, output_channel, stride, expand_ratio=t)[0])
+                features.append(_inverted_residual_block(input_channel, output_channel, stride, expand_ratio=t))
                 input_channel = output_channel
 
         # Building last several layers
